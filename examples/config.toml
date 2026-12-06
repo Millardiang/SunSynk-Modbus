@@ -1,0 +1,46 @@
+# sunsynk-modbus configuration
+# Copy to /etc/sunsynk-modbus.toml (or anywhere) and run:
+#   sunsynk-modbus run -c /etc/sunsynk-modbus.toml
+
+[inverter]
+# USB-RS485 adapter. A /dev/serial/by-id/... path survives reboots.
+port = "/dev/ttyUSB0"
+# Inverter menu: Advanced > Parallel > Modbus SN
+modbus_id = 1
+baudrate = 9600
+# Seconds to wait for each Modbus reply
+timeout = 3.0
+
+[polling]
+# Seconds between inverter reads
+interval = 10
+# Seconds without a good read before data counts as stale
+stale_after = 60
+
+[json]
+enabled = true
+path = "/var/www/html/jsondata/solar_data.json"
+# "solar_assistant" = drop-in for skins built for Solar Assistant data
+# "flat"            = simple {"data": {"pv_power": 2300, ...}} layout
+format = "solar_assistant"
+
+[mqtt]
+# Needs: pip install "sunsynk-modbus[mqtt]"
+enabled = false
+host = "localhost"
+port = 1883
+username = ""
+# Better: leave empty and set SUNSYNK_MQTT_PASSWORD in the environment
+password = ""
+prefix = "sunsynk"
+client_id = "sunsynk-modbus"
+tls = false
+# Retain the state message so new subscribers get the latest values at once
+retain = false
+# Also publish each reading to its own topic, e.g. sunsynk/pv_power
+per_field = false
+qos = 0
+
+[logging]
+# DEBUG, INFO, WARNING or ERROR
+level = "INFO"

@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sunsynk-modbus"
+dynamic = ["version"]
+description = "Read Sunsynk / Deye single-phase hybrid inverters over RS485 Modbus; write Solar Assistant-compatible JSON and/or publish to MQTT"
+readme = "README.md"
+license = {text = "GPL-3.0-or-later"}
+requires-python = ">=3.9"
+authors = [{name = "Ian G Millard", email = "ianmillard@icloud.com"}]
+keywords = ["sunsynk", "deye", "inverter", "solar", "modbus", "rs485", "mqtt"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: Home Automation",
+]
+dependencies = [
+    "pymodbus>=3.0",
+    "pyserial>=3.4",
+    "tomli>=1.1; python_version < '3.11'",
+]
+
+[project.urls]
+Homepage = "https://github.com/Millardiang/sunsynk-modbus"
+Documentation = "https://github.com/Millardiang/sunsynk-modbus#readme"
+Issues = "https://github.com/Millardiang/sunsynk-modbus/issues"
+Changelog = "https://github.com/Millardiang/sunsynk-modbus/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+mqtt = ["paho-mqtt>=1.6"]
+test = ["pytest>=7"]
+
+[project.scripts]
+sunsynk-modbus = "sunsynk_modbus.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "sunsynk_modbus.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

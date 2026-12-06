@@ -1,0 +1,27 @@
+[Unit]
+Description=Sunsynk inverter Modbus reader
+Documentation=https://github.com/Millardiang/sunsynk-modbus
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Run as an unprivileged user that is in the dialout group
+User=sunsynk
+Group=sunsynk
+SupplementaryGroups=dialout
+# Adjust if installed in a virtual environment, e.g. /opt/sunsynk-modbus/venv/bin/sunsynk-modbus
+ExecStart=/usr/local/bin/sunsynk-modbus run -c /etc/sunsynk-modbus.toml
+# Keep the MQTT password out of the config file (optional):
+# EnvironmentFile=-/etc/sunsynk-modbus.env
+Restart=always
+RestartSec=10
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=read-only
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
