@@ -1,4 +1,4 @@
-from sunsynk_modbus.registers import decode, decode_serial, s16, temp, UNITS, TEXT_FIELDS
+from sunsynk_modbus.registers import decode, decode_serial, s16, temp, u32, UNITS, TEXT_FIELDS, BOOL_FIELDS
 from conftest import SERIAL
 
 
@@ -62,5 +62,39 @@ def test_every_numeric_field_has_a_unit(regs):
     for k, v in decode(regs).items():
         if k in TEXT_FIELDS:
             assert isinstance(v, str)
+        elif k in BOOL_FIELDS:
+            assert isinstance(v, bool)
         else:
             assert k in UNITS, k
+
+
+def test_u32():
+    assert u32({1: 5, 2: 0}, 1, 2) == 5
+    assert u32({1: 54919, 2: 18}, 1, 2) == 1234567
+
+
+def test_lifetime_totals(regs):
+    d = decode(regs)
+    assert d["pv_energy_total"] == 98765.4
+    assert d["grid_import_total"] == 123456.7
+    assert d["grid_export_total"] == 567.8
+    assert d["battery_charge_total"] == 3456.7
+    assert d["battery_discharge_total"] == 2345.6
+    assert d["load_energy_total"] == 200000.0
+
+
+def test_grid_split(regs):
+    d = decode(regs)
+    assert (d["grid_import_power"], d["grid_export_power"]) == (0, 350)
+    regs[169] = 1200
+    d = decode(regs)
+    assert (d["grid_import_power"], d["grid_export_power"]) == (1200, 0)
+
+
+def test_flags(regs):
+    d = decode(regs)
+    assert d["grid_connected"] is True and d["problem"] is False
+    regs[194] = 0
+    regs[59] = 4
+    d = decode(regs)
+    assert d["grid_connected"] is False and d["problem"] is True

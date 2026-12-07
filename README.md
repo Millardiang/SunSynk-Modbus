@@ -6,8 +6,10 @@ Read a **Sunsynk / Deye single-phase hybrid inverter** directly over its
 * **write a JSON file**, either in the same layout as
   [Solar Assistant](https://solar-assistant.io) (so pages and skins built for
   Solar Assistant data work unchanged) or a simple flat layout, and/or
-* **publish to MQTT**, for Home Assistant, Node-RED, openHAB, InfluxDB and
-  similar tools.
+* **publish to MQTT** with **Home Assistant auto-discovery**: the inverter
+  appears in Home Assistant as a device with 43 entities, ready for the Energy
+  dashboard, with no YAML. Node-RED, openHAB, InfluxDB and similar tools can
+  read the same feed.
 
 It needs no cloud account, WiFi dongle or Solar Assistant: a USB-RS485
 adapter and a small Linux box such as a Raspberry Pi are enough.
@@ -24,12 +26,15 @@ adapter and a small Linux box such as a Raspberry Pi are enough.
 ## Features
 
 * Direct Modbus RTU over RS485: read-only, never writes to the inverter
-* 30+ readings: PV strings, grid, load (essential/non-essential), battery,
-  temperatures, daily energy totals, running state, work mode
+* 40+ readings: PV strings, grid (with separate import/export), load
+  (essential/non-essential), battery, temperatures, daily **and lifetime**
+  energy totals, grid-connected and problem flags, running state, work mode
 * JSON output in Solar Assistant–compatible or flat format, written
   atomically so readers never see a half-written file
 * Optional MQTT output with JSON state, optional per-reading topics, and a
   retained online/offline status with last-will
+* Home Assistant MQTT discovery: one device, 41 sensors and 2 binary sensors,
+  which go *unavailable* when the inverter stops answering
 * Health tracking: `connected: false` when the inverter stops answering,
   with automatic recovery and reconnection
 * Simple TOML config, command-line overrides and a ready-made systemd unit
@@ -82,6 +87,7 @@ sunsynk-modbus read [--port P] [--id N] [--json] [--raw] [-c config.toml]
 sunsynk-modbus run  [-c config.toml] [--port P] [--id N] [--interval S]
                     [--json-path FILE] [--format solar_assistant|flat] [--no-json]
                     [--mqtt-host HOST] [--mqtt-port N] [--mqtt-user U] [--mqtt-prefix P]
+                    [--no-ha-discovery]
                     [--log-level LEVEL]
 sunsynk-modbus --version
 ```
@@ -106,7 +112,7 @@ format = "solar_assistant"
 
 [mqtt]
 enabled = true
-host = "192.168.1.10"
+host = "192.168.1.10"      # e.g. Home Assistant with the Mosquitto broker app
 ```
 
 ## Documentation
@@ -116,7 +122,8 @@ host = "192.168.1.10"
 | [docs/hardware.md](docs/hardware.md) | Adapter, cable pinout, inverter port and settings, permissions |
 | [docs/configuration.md](docs/configuration.md) | Every config option and command-line flag |
 | [docs/json-format.md](docs/json-format.md) | Both JSON layouts, with PHP/JS/Python examples |
-| [docs/mqtt.md](docs/mqtt.md) | MQTT topics and a Home Assistant example |
+| [docs/home-assistant.md](docs/home-assistant.md) | Home Assistant auto-discovery, entities, Energy dashboard, automations |
+| [docs/mqtt.md](docs/mqtt.md) | MQTT topics and payloads |
 | [docs/service.md](docs/service.md) | Running under systemd |
 | [docs/registers.md](docs/registers.md) | Modbus register map, scaling and sign conventions |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Common problems and fixes |

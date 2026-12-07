@@ -35,6 +35,10 @@ DEFAULTS = {
         "retain": False,
         "per_field": False,
         "qos": 0,
+        "ha_discovery": True,          # Home Assistant MQTT discovery
+        "discovery_prefix": "homeassistant",
+        "device_name": "Sunsynk Inverter",
+        "entity_prefix": "",           # default: same as prefix -> sensor.sunsynk_pv_power
     },
     "logging": {
         "level": "INFO",

@@ -40,6 +40,12 @@ retain = false
 # Also publish each reading to its own topic, e.g. sunsynk/pv_power
 per_field = false
 qos = 0
+# Home Assistant MQTT discovery: the inverter appears as a device automatically
+ha_discovery = true
+discovery_prefix = "homeassistant"
+device_name = "Sunsynk Inverter"
+# Entity IDs: sensor.<entity_prefix>_<field>. Empty = same as prefix.
+entity_prefix = ""
 
 [logging]
 # DEBUG, INFO, WARNING or ERROR

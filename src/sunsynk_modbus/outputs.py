@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import tempfile
+import time
 from datetime import datetime
 
 from . import __version__
@@ -159,12 +160,16 @@ class MqttOutput(Output):
       <prefix>/state           JSON object of all readings, every poll
       <prefix>/status          "online" / "offline", retained, with last-will
       <prefix>/<field>         one topic per reading (optional, per_field = true)
+      homeassistant/device/sunsynk_<serial>/config
+                               Home Assistant device discovery (ha_discovery = true)
     """
     name = "mqtt"
 
     def __init__(self, host="localhost", port=1883, username=None, password=None,
                  prefix="sunsynk", client_id="sunsynk-modbus", tls=False,
-                 retain=False, per_field=False, qos=0):
+                 retain=False, per_field=False, qos=0,
+                 ha_discovery=True, discovery_prefix="homeassistant",
+                 device_name="Sunsynk Inverter", entity_prefix=None):
         try:
             import paho.mqtt.client as mqtt
         except ImportError:
@@ -173,7 +178,18 @@ class MqttOutput(Output):
         self.prefix = prefix.rstrip("/")
         self.retain, self.per_field, self.qos = bool(retain), bool(per_field), int(qos)
         self.status_topic = self.prefix + "/status"
+        self.state_topic = self.prefix + "/state"
+        self.ha_discovery = bool(ha_discovery)
+        self.discovery_prefix = discovery_prefix.rstrip("/")
+        self.device_name = device_name
+        self.entity_prefix = entity_prefix or self.prefix.replace("/", "_")
         self._online = None
+        self._discovery_needed = True
+        # migration of 1.1.0's per-entity discovery topics (done once per run)
+        self._legacy_checked = False
+        self._legacy_sub_at = None
+        self._legacy_filter = None
+        self._legacy_topics = set()
         try:
             self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id)
         except AttributeError:  # paho-mqtt < 2.0
@@ -184,17 +200,84 @@ class MqttOutput(Output):
             self.client.tls_set()
         self.client.will_set(self.status_topic, "offline", qos=1, retain=True)
         self.client.on_connect = self._on_connect
+        self.client.on_message = self._on_message
         self.client.reconnect_delay_set(min_delay=1, max_delay=60)
 
     def _on_connect(self, client, userdata, flags, rc, *args):
         log.info("MQTT connected to %s:%s", self.host, self.port)
-        self._online = None  # force a status publish
+        self._online = None            # force a status publish
+        self._discovery_needed = True  # (re)announce entities to Home Assistant
+        if self.ha_discovery:
+            # Home Assistant publishes "online" here when it (re)starts
+            client.subscribe(self.discovery_prefix + "/status", qos=1)
+            if self._legacy_filter and not self._legacy_checked:
+                client.subscribe(self._legacy_filter, qos=1)
+                self._legacy_sub_at = time.time()
+
+    def _on_message(self, client, userdata, msg):
+        from .homeassistant import is_legacy_topic, MIGRATE_PAYLOAD
+        if msg.topic == self.discovery_prefix + "/status" and msg.payload.strip() == b"online":
+            log.info("Home Assistant came online; re-sending discovery")
+            self._discovery_needed = True
+        elif self._serial and is_legacy_topic(msg.topic, self._serial, self.discovery_prefix):
+            body = msg.payload.decode(errors="replace").strip()
+            if body and body != MIGRATE_PAYLOAD:
+                self._legacy_topics.add(msg.topic)
+            else:
+                self._legacy_topics.discard(msg.topic)
 
     def start(self):
         self.client.connect_async(self.host, self.port, keepalive=60)
         self.client.loop_start()
 
+    _serial = None
+
+    def send_discovery(self, serial):
+        from .homeassistant import device_discovery
+        topic, payload = device_discovery(serial, self.state_topic, self.status_topic,
+                                          self.discovery_prefix, self.device_name,
+                                          self.entity_prefix)
+        self.client.publish(topic, json.dumps(payload, ensure_ascii=False), qos=1, retain=True)
+        log.info("published Home Assistant device discovery (%d entities) to %s",
+                 len(payload["cmps"]), topic)
+
+    def _discovery_step(self, serial):
+        """Send discovery when due. Returns True once it has been sent.
+
+        The first time, it looks for retained per-entity topics left by version
+        1.1.0 and migrates them to device discovery using Home Assistant's
+        procedure: migrate_discovery on the old topics, publish the device
+        config, then clear the old topics. Entity history and settings are kept.
+        """
+        from .homeassistant import legacy_topic_filter, MIGRATE_PAYLOAD
+        if not self._legacy_checked:
+            if self._legacy_sub_at is None:
+                self._serial = serial
+                self._legacy_filter = legacy_topic_filter(serial, self.discovery_prefix)
+                self.client.subscribe(self._legacy_filter, qos=1)
+                self._legacy_sub_at = time.time()
+                return False  # give retained messages a moment to arrive
+            if time.time() - self._legacy_sub_at < 2:
+                return False
+            old = sorted(self._legacy_topics)
+            if old:
+                log.info("migrating %d per-entity discovery topics to device discovery", len(old))
+                for t in old:
+                    self.client.publish(t, MIGRATE_PAYLOAD, qos=1, retain=True)
+            self.send_discovery(serial)
+            for t in old:
+                self.client.publish(t, "", qos=1, retain=True)
+            self.client.unsubscribe(self._legacy_filter)
+            self._legacy_checked = True
+            return True
+        self.send_discovery(serial)
+        return True
+
     def publish(self, st):
+        if self.ha_discovery and self._discovery_needed and st.serial and self.client.is_connected():
+            if self._discovery_step(st.serial):
+                self._discovery_needed = False
+                self._online = None  # status after discovery, so entities start available
         online = "online" if st.connected else "offline"
         if online != self._online:
             self.client.publish(self.status_topic, online, qos=1, retain=True)
@@ -203,11 +286,12 @@ class MqttOutput(Output):
             return  # don't republish stale values
         payload = {"dateTime": int(st.last_good), "serial": st.serial}
         payload.update(st.readings)
-        self.client.publish(self.prefix + "/state", json.dumps(payload),
+        self.client.publish(self.state_topic, json.dumps(payload),
                             qos=self.qos, retain=self.retain)
         if self.per_field:
             for k, v in st.readings.items():
-                self.client.publish("%s/%s" % (self.prefix, k), str(v),
+                self.client.publish("%s/%s" % (self.prefix, k),
+                                    v if isinstance(v, str) else json.dumps(v),
                                     qos=self.qos, retain=self.retain)
 
     def stop(self, status=None):

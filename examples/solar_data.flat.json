@@ -1,11 +1,11 @@
 {
-  "last_updated": "2026-12-06T10:58:30+00:00",
-  "dateTime": 1796554710,
+  "last_updated": "2026-12-06T12:44:03+00:00",
+  "dateTime": 1796561043,
   "connected": true,
   "serial": "2207123456",
   "reads_total": 1,
   "reads_ok": 1,
-  "source": "sunsynk-modbus 1.0.0 /dev/ttyUSB0 id 1",
+  "source": "sunsynk-modbus 1.2.0 /dev/ttyUSB0 id 1",
   "units": {
     "pv1_power": "W",
     "pv2_power": "W",
@@ -15,6 +15,8 @@
     "pv2_voltage": "V",
     "pv2_current": "A",
     "grid_power": "W",
+    "grid_import_power": "W",
+    "grid_export_power": "W",
     "grid_ct_power": "W",
     "grid_ld_power": "W",
     "grid_voltage": "V",
@@ -35,7 +37,13 @@
     "grid_export_today": "kWh",
     "battery_charge_today": "kWh",
     "battery_discharge_today": "kWh",
-    "load_energy_today": "kWh"
+    "load_energy_today": "kWh",
+    "pv_energy_total": "kWh",
+    "grid_import_total": "kWh",
+    "grid_export_total": "kWh",
+    "battery_charge_total": "kWh",
+    "battery_discharge_total": "kWh",
+    "load_energy_total": "kWh"
   },
   "data": {
     "pv1_power": 1500,
@@ -46,6 +54,8 @@
     "pv2_voltage": 0.0,
     "pv2_current": 0.0,
     "grid_power": -350,
+    "grid_import_power": 0,
+    "grid_export_power": 350,
     "grid_ct_power": -340,
     "grid_ld_power": -1200,
     "grid_voltage": 241.2,
@@ -70,6 +80,14 @@
     "running_state": 2,
     "device_mode": "Normal",
     "work_mode_code": 2,
-    "work_mode": "Zero export to CT"
+    "work_mode": "Zero export to CT",
+    "grid_connected": true,
+    "problem": false,
+    "pv_energy_total": 98765.4,
+    "grid_import_total": 123456.7,
+    "grid_export_total": 567.8,
+    "battery_charge_total": 3456.7,
+    "battery_discharge_total": 2345.6,
+    "load_energy_total": 200000.0
   }
 }

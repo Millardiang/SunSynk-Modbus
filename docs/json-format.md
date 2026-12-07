@@ -31,7 +31,7 @@ file.
   "packet_count": 34,
   "unique_topics": 30,
   "serial": "2207123456",
-  "source": "sunsynk-modbus 1.0.0 /dev/ttyUSB0 id 1",
+  "source": "sunsynk-modbus 1.2.0 /dev/ttyUSB0 id 1",
   "data": {
     "solar_assistant/inverter_1/pv_power/state": {
       "value": 2300,
@@ -90,7 +90,9 @@ When the inverter stops answering, the file keeps the last good values but
 | `total/load_energy` | `load_energy_today` | kWh |
 | `total/pv_energy` | `pv_energy_today` | kWh |
 
-Values are always in these units.
+Values are always in these units. The lifetime totals and the
+grid-connected/problem flags have no Solar Assistant topic, so they appear only in
+the `flat` format and on MQTT.
 
 # `flat` format
 
@@ -102,7 +104,7 @@ Values are always in these units.
   "serial": "2207123456",
   "reads_total": 120,
   "reads_ok": 118,
-  "source": "sunsynk-modbus 1.0.0 /dev/ttyUSB0 id 1",
+  "source": "sunsynk-modbus 1.2.0 /dev/ttyUSB0 id 1",
   "units": {"pv_power": "W", "battery_soc": "%", "...": "..."},
   "data": {
     "pv_power": 2300,
@@ -115,7 +117,8 @@ Values are always in these units.
 ```
 
 `data` holds every reading listed in [registers.md](registers.md), using
-the field names from that page. `units` gives the unit of each numeric
+the field names from that page. `grid_connected` and `problem` are JSON
+`true`/`false`. `units` gives the unit of each numeric
 field. `dateTime` is the Unix time of the last successful read.
 
 # Reading the `solar_assistant` format

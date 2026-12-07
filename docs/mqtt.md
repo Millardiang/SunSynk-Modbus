@@ -13,6 +13,7 @@ With the default prefix `sunsynk`:
 | `sunsynk/status` | `online` / `offline` | yes | On change. The broker also sets `offline` (last-will) if the program dies. |
 | `sunsynk/state` | JSON object of all readings | if `retain = true` | Every successful poll |
 | `sunsynk/<field>` | single value, e.g. `2300` | if `retain = true` | Every poll, only with `per_field = true` |
+| `homeassistant/device/sunsynk_<serial>/config` | Home Assistant device discovery (one message, all entities) | yes | On connect and when Home Assistant restarts, if `ha_discovery = true` (default) |
 
 While data is stale, `status` is `offline` and no `state` messages are sent,
 so subscribers never get old values presented as new.
@@ -29,6 +30,9 @@ Example `sunsynk/state` payload:
   "battery_power": -1300,
   "load_power": 1760,
   "pv_energy_today": 12.3,
+  "pv_energy_total": 98765.4,
+  "grid_connected": true,
+  "problem": false,
   "device_mode": "Normal",
   "work_mode": "Zero export to CT",
   "...": "..."
@@ -46,7 +50,13 @@ mosquitto_sub -h <broker> -u <user> -P <password> -t 'sunsynk/#' -v
 
 ## Home Assistant
 
-Add MQTT sensors in `configuration.yaml` (the MQTT integration must be set up):
+With the default `ha_discovery = true`, Home Assistant creates the device and
+all entities automatically. See **[home-assistant.md](home-assistant.md)**.
+
+## Manual Home Assistant YAML
+
+Only needed with `ha_discovery = false`. Add MQTT sensors in
+`configuration.yaml` (the MQTT integration must be set up):
 
 ```yaml
 mqtt:
@@ -84,8 +94,8 @@ mqtt:
       availability_topic: "sunsynk/status"
 ```
 
-`total_increasing` suits the `*_today` counters: Home Assistant treats the
-midnight reset as a new cycle, so they work in the Energy dashboard.
+`total_increasing` suits both the lifetime `*_total` counters and the
+`*_today` counters (Home Assistant treats the midnight reset as a new cycle).
 
 ## Security
 

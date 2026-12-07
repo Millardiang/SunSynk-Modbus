@@ -13,8 +13,19 @@ SERIAL_REGISTERS = range(3, 8)
 RUNNING_STATE = {0: "Standby", 1: "Self-test", 2: "Normal", 3: "Alarm", 4: "Fault"}
 WORK_MODE = {0: "Selling first", 1: "Zero export to load", 2: "Zero export to CT"}
 
-# Fields that are text rather than numbers
+# Fields that are text or true/false rather than numbers
 TEXT_FIELDS = ("device_mode", "work_mode")
+BOOL_FIELDS = ("grid_connected", "problem")
+
+# Lifetime energy counters: 32-bit, low word first, 0.1 kWh
+TOTAL_REGISTERS = {
+    "pv_energy_total":          (96, 97),
+    "grid_import_total":        (78, 80),
+    "grid_export_total":        (81, 82),
+    "battery_charge_total":     (72, 73),
+    "battery_discharge_total":  (74, 75),
+    "load_energy_total":        (85, 86),
+}
 
 # Unit of every numeric field, for documentation, MQTT discovery and display
 UNITS = {
@@ -27,8 +38,16 @@ UNITS = {
     "battery_temperature": "°C", "dc_temperature": "°C", "ac_temperature": "°C",
     "pv_energy_today": "kWh", "grid_import_today": "kWh", "grid_export_today": "kWh",
     "battery_charge_today": "kWh", "battery_discharge_today": "kWh", "load_energy_today": "kWh",
+    "pv_energy_total": "kWh", "grid_import_total": "kWh", "grid_export_total": "kWh",
+    "battery_charge_total": "kWh", "battery_discharge_total": "kWh", "load_energy_total": "kWh",
+    "grid_import_power": "W", "grid_export_power": "W",
     "running_state": "", "work_mode_code": "",
 }
+
+
+def u32(r, lo, hi):
+    """32-bit unsigned value from two registers, low word first."""
+    return r[lo] + (r[hi] << 16)
 
 
 def s16(v):
@@ -57,7 +76,8 @@ def decode(r):
     essential = s16(r[178])
     # Grid-side (non-essential) load: CT total minus the inverter's grid port.
     non_essential = max(0, s16(r[172]) - s16(r[167]))
-    return {
+    grid = s16(r[169])
+    d = {
         "pv1_power":                r[186],
         "pv2_power":                r[187],
         "pv_power":                 r[186] + r[187],
@@ -65,7 +85,9 @@ def decode(r):
         "pv1_current":              r[110] / 10,
         "pv2_voltage":              r[111] / 10,
         "pv2_current":              r[112] / 10,
-        "grid_power":               s16(r[169]),
+        "grid_power":               grid,
+        "grid_import_power":        max(0, grid),
+        "grid_export_power":        max(0, -grid),
         "grid_ct_power":            s16(r[172]),
         "grid_ld_power":            s16(r[167]),
         "grid_voltage":             r[150] / 10,
@@ -91,4 +113,9 @@ def decode(r):
         "device_mode":              RUNNING_STATE.get(r[59], "Unknown (%d)" % r[59]),
         "work_mode_code":           r[244],
         "work_mode":                WORK_MODE.get(r[244], "Unknown (%d)" % r[244]),
+        "grid_connected":           r[194] != 0,
+        "problem":                  r[59] in (3, 4),   # Alarm or Fault
     }
+    for name, (lo, hi) in TOTAL_REGISTERS.items():
+        d[name] = round(u32(r, lo, hi) / 10, 1)
+    return d

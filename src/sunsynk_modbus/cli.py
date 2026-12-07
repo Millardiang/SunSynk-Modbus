@@ -49,6 +49,8 @@ def build_parser():
     s.add_argument("--mqtt-port", type=int)
     s.add_argument("--mqtt-user")
     s.add_argument("--mqtt-prefix")
+    s.add_argument("--no-ha-discovery", action="store_true",
+                   help="don't publish Home Assistant discovery messages")
     s.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     return ap
 
@@ -78,6 +80,8 @@ def apply_overrides(cfg, a):
         cfg["mqtt"]["username"] = a.mqtt_user
     if getattr(a, "mqtt_prefix", None):
         cfg["mqtt"]["prefix"] = a.mqtt_prefix
+    if getattr(a, "no_ha_discovery", False):
+        cfg["mqtt"]["ha_discovery"] = False
     if getattr(a, "log_level", None):
         cfg["logging"]["level"] = a.log_level
     return cfg
@@ -129,7 +133,9 @@ def cmd_run(cfg):
     if m["enabled"]:
         outputs.append(MqttOutput(m["host"], m["port"], m["username"] or None,
                                   m["password"] or None, m["prefix"], m["client_id"],
-                                  m["tls"], m["retain"], m["per_field"], m["qos"]))
+                                  m["tls"], m["retain"], m["per_field"], m["qos"],
+                                  m["ha_discovery"], m["discovery_prefix"],
+                                  m["device_name"], m["entity_prefix"] or None))
     if not outputs:
         print("Nothing to do: enable the JSON file and/or MQTT.", file=sys.stderr)
         return 2

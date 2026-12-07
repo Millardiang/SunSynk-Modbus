@@ -26,6 +26,14 @@ SAMPLE = {
     190: 65536 - 1300,  # battery charging
     191: 65536 - 2500,  # -25.00 A
     244: 2,           # zero export to CT
+    194: 1,           # grid connected
+    # lifetime totals, 32-bit low word first, 0.1 kWh
+    96: 4614, 97: 15,     # PV 98765.4
+    78: 54919, 80: 18,    # grid import 123456.7
+    81: 5678, 82: 0,      # grid export 567.8
+    72: 34567, 73: 0,     # battery charge 3456.7
+    74: 23456, 75: 0,     # battery discharge 2345.6
+    85: 33920, 86: 30,    # load 200000.0
 }
 
 

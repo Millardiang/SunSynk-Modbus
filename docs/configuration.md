@@ -51,6 +51,10 @@ Needs `pip install "sunsynk-modbus[mqtt]"`. See [mqtt.md](mqtt.md).
 | `retain` | `false` | | Retain state messages. |
 | `per_field` | `false` | | Also publish each reading to its own topic. |
 | `qos` | `0` | | QoS for state messages. |
+| `ha_discovery` | `true` | `--no-ha-discovery` disables | Publish Home Assistant discovery. See [home-assistant.md](home-assistant.md). |
+| `discovery_prefix` | `"homeassistant"` | | Home Assistant's discovery prefix. |
+| `device_name` | `"Sunsynk Inverter"` | | Device name in Home Assistant. |
+| `entity_prefix` | same as `prefix` | | Entity IDs become `sensor.<entity_prefix>_<field>`. |
 
 ## `[logging]`
 
