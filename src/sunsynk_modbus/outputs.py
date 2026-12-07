@@ -52,6 +52,12 @@ class Status:
 # ----------------------------------------------------------- JSON formats --
 
 SA = "solar_assistant"
+# Our field -> the Solar Assistant topic that carried the same quantity.
+# Solar Assistant's naming on Sunsynk/Deye is counter-intuitive, and skins
+# built for it (e.g. DivumWX) rely on what it actually published:
+#   load_power                -> the non-essential (grid-side) circuit
+#   load_power_non-essential  -> the TOTAL of both circuits
+#   battery_power / current   -> + charging / - discharging (inverter: the opposite)
 SOLAR_ASSISTANT_TOPICS = {
     "pv_power":                 SA + "/inverter_1/pv_power",
     "pv1_power":                SA + "/inverter_1/pv_power_1",
@@ -65,8 +71,8 @@ SOLAR_ASSISTANT_TOPICS = {
     "grid_voltage":             SA + "/inverter_1/grid_voltage",
     "grid_frequency":           SA + "/inverter_1/grid_frequency",
     "load_power_essential":     SA + "/inverter_1/load_power_essential",
-    "load_power_non_essential": SA + "/inverter_1/load_power_non-essential",
-    "load_power":               SA + "/inverter_1/load_power",
+    "load_power_non_essential": SA + "/inverter_1/load_power",
+    "load_power":               SA + "/inverter_1/load_power_non-essential",
     "inverter_power":           SA + "/inverter_1/inverter_power",
     "battery_voltage":          SA + "/inverter_1/battery_voltage",
     "battery_current":          SA + "/inverter_1/battery_current",
@@ -86,10 +92,19 @@ SOLAR_ASSISTANT_TOPICS = {
 }
 
 
+SA_NEGATE = ("battery_power", "battery_current")
+
+
+def solar_assistant_value(field, value):
+    if field in SA_NEGATE and isinstance(value, (int, float)) and not isinstance(value, bool):
+        return -value if value else value
+    return value
+
+
 def solar_assistant_document(st):
     """Solar Assistant-compatible layout (drop-in for skins built for it)."""
     stamp = iso(st.last_good) if st.last_good else None
-    data = {topic + "/state": {"value": st.readings[f], "timestamp": stamp}
+    data = {topic + "/state": {"value": solar_assistant_value(f, st.readings[f]), "timestamp": stamp}
             for f, topic in SOLAR_ASSISTANT_TOPICS.items() if f in st.readings}
     return {
         "last_updated": stamp,

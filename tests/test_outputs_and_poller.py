@@ -108,3 +108,25 @@ def test_config_rejects_unknown_section(tmp_path):
     f.write_text("[invertor]\nport = 'x'\n")
     with pytest.raises(ValueError):
         config.load(str(f))
+
+
+def test_solar_assistant_semantics(tmp_path, fake_inverter):
+    # What Solar Assistant actually published on Sunsynk, which DivumWX relies on:
+    # load_power = grid-side circuit, load_power_non-essential = TOTAL,
+    # battery + charging. Sample: essential 900, grid-side 10, battery charging 1300 W.
+    path = tmp_path / "sa.json"
+    Poller(fake_inverter, [JsonFileOutput(str(path))]).poll_once()
+    d = json.loads(path.read_text())["data"]
+    v = lambda t: d["solar_assistant/%s/state" % t]["value"]
+    assert v("inverter_1/load_power_essential") == 900
+    assert v("inverter_1/load_power") == 10
+    assert v("inverter_1/load_power_non-essential") == 910
+    assert v("total/battery_power") == 1300
+    assert v("inverter_1/battery_current") == 25.0
+
+
+def test_flat_keeps_inverter_convention(tmp_path, fake_inverter):
+    path = tmp_path / "flat.json"
+    Poller(fake_inverter, [JsonFileOutput(str(path), "flat")]).poll_once()
+    d = json.loads(path.read_text())["data"]
+    assert d["battery_power"] == -1300 and d["load_power"] == 910

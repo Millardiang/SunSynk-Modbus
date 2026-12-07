@@ -31,7 +31,7 @@ file.
   "packet_count": 34,
   "unique_topics": 30,
   "serial": "2207123456",
-  "source": "sunsynk-modbus 1.2.0 /dev/ttyUSB0 id 1",
+  "source": "sunsynk-modbus 1.3.0 /dev/ttyUSB0 id 1",
   "data": {
     "solar_assistant/inverter_1/pv_power/state": {
       "value": 2300,
@@ -57,6 +57,15 @@ When the inverter stops answering, the file keeps the last good values but
 
 ## Topics
 
+> **Solar Assistant's names are not what they seem.** On Sunsynk/Deye,
+> Solar Assistant publishes the **total** load as `load_power_non-essential`
+> and the grid-side (non-essential) circuit as `load_power`, and reports
+> battery power and current as **+ charging / − discharging** (the inverter
+> itself uses the opposite). This file reproduces that exactly, so skins built
+> on real Solar Assistant data (such as DivumWX) show the right figures. The
+> field names in the second column are this project's own. See
+> [registers.md](registers.md).
+
 | Topic (`solar_assistant/…/state`) | Field | Unit |
 |---|---|---|
 | `inverter_1/pv_power` | `pv_power` | W |
@@ -70,17 +79,17 @@ When the inverter stops answering, the file keeps the last good values but
 | `inverter_1/grid_power_ct` | `grid_ct_power` | W |
 | `inverter_1/grid_voltage` | `grid_voltage` | V |
 | `inverter_1/grid_frequency` | `grid_frequency` | Hz |
-| `inverter_1/load_power` | `load_power` | W (total) |
-| `inverter_1/load_power_essential` | `load_power_essential` | W |
-| `inverter_1/load_power_non-essential` | `load_power_non_essential` | W |
+| `inverter_1/load_power` | `load_power_non_essential` | W, grid-side circuit (e.g. EV charger) |
+| `inverter_1/load_power_essential` | `load_power_essential` | W, essential (backup) circuit |
+| `inverter_1/load_power_non-essential` | `load_power` | W, **total** of both circuits |
 | `inverter_1/inverter_power` | `inverter_power` | W |
 | `inverter_1/battery_voltage` | `battery_voltage` | V |
-| `inverter_1/battery_current` | `battery_current` | A |
+| `inverter_1/battery_current` | `battery_current`, sign reversed | A, + charging / − discharging |
 | `inverter_1/temperature` | `dc_temperature` | °C |
 | `inverter_1/ac_temperature` | `ac_temperature` | °C |
 | `inverter_1/device_mode` | `device_mode` | text |
 | `inverter_1/work_mode` | `work_mode` | text |
-| `total/battery_power` | `battery_power` | W, + discharge / − charge |
+| `total/battery_power` | `battery_power`, sign reversed | W, **+ charging / − discharging** |
 | `total/battery_state_of_charge` | `battery_soc` | % |
 | `total/battery_temperature` | `battery_temperature` | °C |
 | `total/battery_energy_in` | `battery_charge_today` | kWh |
@@ -94,6 +103,10 @@ Values are always in these units. The lifetime totals and the
 grid-connected/problem flags have no Solar Assistant topic, so they appear only in
 the `flat` format and on MQTT.
 
+The `alltime`, `today_peak` and `today_pv_peak` blocks that the WeeWX version
+(weewx-sunsynk) adds need a WeeWX database, so this standalone version does
+not write them.
+
 # `flat` format
 
 ```json
@@ -104,7 +117,7 @@ the `flat` format and on MQTT.
   "serial": "2207123456",
   "reads_total": 120,
   "reads_ok": 118,
-  "source": "sunsynk-modbus 1.2.0 /dev/ttyUSB0 id 1",
+  "source": "sunsynk-modbus 1.3.0 /dev/ttyUSB0 id 1",
   "units": {"pv_power": "W", "battery_soc": "%", "...": "..."},
   "data": {
     "pv_power": 2300,
@@ -132,8 +145,9 @@ $d    = $json['data'];
 $v    = fn($t) => $d["solar_assistant/$t/state"]['value'] ?? null;
 
 $pv      = $v('inverter_1/pv_power');
+$total   = $v('inverter_1/load_power_non-essential');   // total load
 $soc     = $v('total/battery_state_of_charge');
-$battery = $v('total/battery_power');   // < 0 charging
+$battery = $v('total/battery_power');   // > 0 charging, < 0 discharging
 $grid    = $v('inverter_1/grid_power'); // < 0 exporting
 $live    = $json['connected'];
 ```
