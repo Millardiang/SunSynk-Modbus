@@ -74,8 +74,9 @@ def decode(r):
     Signs: grid_power + import / - export; battery_power + discharge / - charge.
     """
     essential = s16(r[178])
-    # Grid-side (non-essential) load: CT total minus the inverter's grid port.
-    non_essential = max(0, s16(r[172]) - s16(r[167]))
+    # Grid-side (non-essential) load, e.g. an EV charger wired before the inverter:
+    # external CT total (172) minus the inverter's own grid-port power (169).
+    non_essential = max(0, s16(r[172]) - s16(r[169]))
     grid = s16(r[169])
     d = {
         "pv1_power":                r[186],

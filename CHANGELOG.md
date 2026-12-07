@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 - 2026-12-07
+
+* Fix: non-essential load (and so total `load_power`) is now CT (172) minus the
+  inverter's grid port (169). Register 167 gave a phantom ~290 W on a real
+  SUN-5K-SG01LP1 with the EV charger idle. Checked against the inverter's own display.
+
 ## 1.2.0 - 2026-12-06
 
 * Home Assistant discovery now uses **device-based discovery**: one retained message

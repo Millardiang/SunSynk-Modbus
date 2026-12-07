@@ -38,15 +38,32 @@ def test_decode_values(regs):
 
 def test_load_split(regs):
     d = decode(regs)
-    # CT -340 minus inverter grid port -1200 = 860 W on the grid side
+    # CT -340 minus inverter grid port -350 = 10 W on the grid side
     assert d["load_power_essential"] == 900
-    assert d["load_power_non_essential"] == 860
-    assert d["load_power"] == 1760
+    assert d["load_power_non_essential"] == 10
+    assert d["load_power"] == 910
+
+
+def test_load_split_real_inverter(regs):
+    # Values read from a real SUN-5K-SG01LP1 at night, EV charger idle:
+    # inverter screen showed Load 307 W, Grid 347 W.
+    regs.update({167: 59, 169: 349, 172: 349, 178: 309})
+    d = decode(regs)
+    assert d["load_power_non_essential"] == 0
+    assert d["load_power"] == 309
+
+
+def test_load_split_ev_charging(regs):
+    # EV charger (grid side) drawing 7 kW: CT sees it, inverter port doesn't
+    regs.update({169: 349, 172: 7349, 178: 309})
+    d = decode(regs)
+    assert d["load_power_non_essential"] == 7000
+    assert d["load_power"] == 7309
 
 
 def test_non_essential_never_negative(regs):
     regs[172] = 65536 - 2000
-    regs[167] = 0
+    regs[169] = 0
     assert decode(regs)["load_power_non_essential"] == 0
 
 

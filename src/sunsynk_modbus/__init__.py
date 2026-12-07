@@ -5,4 +5,4 @@ Licensed under the GNU General Public License v3.0 or later.
 https://github.com/Millardiang/sunsynk-modbus
 """
 
-__version__ = "1.2.0"
+__version__ = "1.2.1"
